@@ -1,8 +1,11 @@
 """Pathfinder PDF - command-line search of the index. No LLM.
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 
 Changelog
+0.7.1 (2026-12-15) a heading with no text of its own is never a result (it took a top-5 place with nothing to
+      read; its rules are in the pieces under it). The answer step gets at most MAX_SAME (2) entries of the same rule from other books per
+      rule found (a shared heading once brought 13 other classes' "Class Features": 22,000 tokens).
 0.7.0 (2026-12-15) the reranker no longer has the final say: its order is blended with the keyword + meaning
       order (RERANK_WEIGHT 1.0). Chosen from a comparison of four versions on all 46 test questions (with 13 books
       loaded): 43 -> 44 (Q08, Q13 won, Q09 lost); the right page first more often. 0.5 and a 40-rule shortlist
@@ -30,7 +33,7 @@ import sys
 
 import pf_common as pc
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 RERANK_POOL = 20     # merged candidates the reranker reads
 RERANK_WEIGHT = 1.0  # the reranker's order is blended with the keyword + meaning order (reciprocal rank fusion,
                      # reranker counted RERANK_WEIGHT times), so it cannot push down a rule both searches agree on
@@ -43,6 +46,7 @@ MAX_DEPTH = 2        # how far cross-references are followed
 MAX_LINKED = 12      # linked chunks and terms added at most
 PARENT_CHARS = 1500  # a parent contributes its introduction, cut to this length
 TERM_CHARS = 400     # a term contributes a short definition
+MAX_SAME = 2         # same rule in other books: at most this many per rule found
 
 
 # ---------- pages (old search, for comparison) ----------
@@ -84,7 +88,7 @@ def search_chunks(con, question: str, limit: int, book: str | None = None, ctype
     if not q:
         return []
     _, pairs = pc.query_terms(question)
-    where, args = "chunks_fts MATCH ?", [q]
+    where, args = "chunks_fts MATCH ? AND c.text != ''", [q]
     if book:
         where += " AND c.book = ?"
         args.append(book)
@@ -117,7 +121,8 @@ def search_best(con, question: str, limit: int, book: str | None = None, ctype: 
             "SELECT id FROM chunks WHERE (? IS NULL OR book = ?) AND (? IS NULL OR type = ?)",
             (book, book, ctype, ctype))}
     meaning = pf_embed.meaning_search(con, question, POOL, allowed)
-    merged = rrf([keyword, meaning])[:RERANK_POOL]
+    merged = [c for c in rrf([keyword, meaning])
+              if con.execute("SELECT text != '' FROM chunks WHERE id=?", (c,)).fetchone()[0]][:RERANK_POOL]
     cands = [(c, *con.execute("SELECT title, text FROM chunks WHERE id=?", (c,)).fetchone()) for c in merged]
     order = pf_embed.rerank(question, cands)
     if RERANK_WEIGHT is not None:
@@ -194,7 +199,7 @@ def gather(con, hits: list, budget: int = BUDGET) -> list:
                 "WHERE l.from_chunk=? AND l.kind='term'", (r[0],)).fetchall():
             if linked < MAX_LINKED and put("term", book, page, page, term, text[:TERM_CHARS], ("e", eid)):
                 linked += 1
-        for t, rel in same_rule(con, r[0]):
+        for t, rel in same_rule(con, r[0])[:MAX_SAME]:
             put(f"same rule: {rel}", t[1], t[4], t[5], t[2], chunk(con, t[0])[9], ("c", t[0]))
     return items
 

@@ -1,8 +1,12 @@
 """Pathfinder PDF - cross-references, term map and same-rule links over ALL books. Never uses an LLM.
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 Changelog
+0.2.0 (2026-12-15) same-rule links only for a heading that starts once per book: shared headings ("Class
+      Features", "Class Skills", "Spells", "Ecology", "Introduction") linked every class's features to every
+      other class's (3,500 of 4,800 links) and filled the answer step with unrelated rules. The log names
+      each too-common term once.
 0.1.0 (2026-12-14) first version: "functions as / like X", "as the X spell", "see (X on) page N" are
       resolved to the chunk they name (any book); chunks are linked to the short definitions of the
       terms they use (conditions, vision and concealment terms, per-book term titles); chunks with the
@@ -21,7 +25,7 @@ from datetime import datetime
 
 import pf_common as pc
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 NAME = r"(?P<name>[A-Za-z][A-Za-z' /-]{2,40}?)"
 XREF_PATTERNS = [
     re.compile(r"\b(?:functions?|works?|acts?) (?:just )?(?:as|like) (?:the |an? )?(?:spell )?" + NAME +
@@ -31,6 +35,7 @@ XREF_PATTERNS = [
                r"(?:page|pages|p\.)\s*(?P<page>\d+)"),
 ]
 TITLE_TERM_SKIP = {"spell", "magic item", "feat", "table"}   # a term title in these types is not a definition
+CONTINUED = re.compile(r"\(part ([2-9]|\d{2,})\)$")   # a later part of a long rule
 MAX_TERM_CHUNKS = 400        # a term used by more chunks than this is too common to be worth linking
 
 
@@ -125,12 +130,16 @@ def build(con) -> list[str]:
         prec = pc.precedence()
         info = {b: (k, p) for b, k, p in con.execute("SELECT book, kind, published FROM books")}
         groups = defaultdict(list)
+        starts = defaultdict(int)      # how often a heading STARTS in a book (a "(part 2)" continues one)
         for cid, book, ctype, level, p1, p2, title, _ in rows:
             groups[(short_title(title), ctype)].append((cid, book))
+            if not CONTINUED.search(title.lower()):
+                starts[(short_title(title), ctype, book)] += 1
         n_same = 0
-        for members in groups.values():
-            if len({b for _, b in members}) < 2:
-                continue
+        for key, members in groups.items():
+            books = {b for _, b in members}
+            if len(books) < 2 or any(starts[(*key, b)] > 1 for b in books):
+                continue               # one book only, or a shared heading such as "Class Features"
             members.sort(key=lambda m: pc.book_rank(m[1], *info.get(m[1], (None, None)), prec))
             for i, (a, ba) in enumerate(members):
                 for b, bb in members[i + 1:]:
@@ -145,7 +154,7 @@ def build(con) -> list[str]:
     log.append(f"cross-references: {n_xref} | term links: {n_term} from {len(terms) - len(skipped)} terms | "
                f"same-rule links: {n_same} (+{n_set} set by hand)")
     if skipped:
-        log.append(f"terms too common to link: {', '.join(skipped)}")
+        log.append(f"terms too common to link: {', '.join(dict.fromkeys(skipped))}")   # each name once
     return log
 
 

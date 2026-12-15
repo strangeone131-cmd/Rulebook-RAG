@@ -1,8 +1,9 @@
 """Pathfinder PDF - meaning search (embeddings) and reranking for the rule chunks. No LLM.
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 Changelog
+0.1.1 (2026-12-15) ONNX Runtime telemetry switched off (ORT_DISABLE_TELEMETRY, set before the library loads).
 0.1.0 (2026-12-14) first version: one vector per rule chunk (title + text) stored in the database;
       meaning search by cosine similarity; reranking of candidates with a cross-encoder, each chunk
       scored by its best passage (a long rule is read in overlapping pieces, not just its start).
@@ -27,7 +28,8 @@ import numpy as np
 
 import pf_common as pc
 
-VERSION = "0.1.0"
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")      # ONNX Runtime: no usage telemetry
+VERSION = "0.1.1"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 RERANK_MODEL = "local/ms-marco-MiniLM-L-6-v2-quantized"
 RERANK_SOURCE = "Xenova/ms-marco-MiniLM-L-6-v2"

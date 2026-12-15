@@ -69,6 +69,7 @@ The code finds the data folder beside it, or the folder named by the environment
 | pf_sources.py | Page marks inside multi-page rules, and each rule's place in its book. |
 | pf_prompts.py | The model's instructions (question rewrite, answer rules). |
 | pf_answer.py | The answer step: rewrite, search, answer, citation check, conversation history. |
+| pf_llm.py | The connection to the model server: settings, finding the router, loading the model, one chat call. |
 | pf_job.py | One request, JSON in and JSON out, access key checked: what the shared app service runs. |
 | pf_service.py | A stand-alone HTTP service with the same requests, for use without a shared service. |
 | pf_remove_book.py, pf_rename_book.py | Take a book out of the database, or give it a new id. |
@@ -79,7 +80,8 @@ The code finds the data folder beside it, or the folder named by the environment
 ## App files (code\app)
 | File | What it does |
 |---|---|
-| pf_window.py | The window: game list, tabs (one conversation each), chat on the left, a movable bar, a token gauge. |
+| pf_window.py | The window: game list, tabs, the connection status. |
+| pf_window_chat.py | One tab: the conversation on the left, a movable bar, a token gauge. |
 | pf_window_rules.py | The right side: every rule the answers used, listed once (cited, given but not cited, search finds), and its text. |
 | pf_ask.py | Talks to the server (tries each address in turn); also a command-line client. |
 | Pathfinder rules.bat | Starts the window without a console. |

@@ -1,8 +1,10 @@
 """Pathfinder PDF - split one book into rule chunks by its headings. Run by hand; never uses an LLM.
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 Changelog
+0.4.1 (2026-12-15) a heading line in brackets right after a heading with no text yet continues that heading:
+      "ACROBATICS" + "(Dex; Armor Check Penalty)" is one title (the skill text was titled by the brackets).
 0.4.0 (2026-12-15) after Ultimate Intrigue: a heading-only chunk gets its heading's page (was no page); a heading
       with no text and nothing under it is not stored; headings marked "caps" count only as whole lines in
       capitals; with chapter names in the layout, only a line holding one starts a chapter; --dry; a line with
@@ -32,7 +34,7 @@ import pymupdf
 import pf_common as pc
 from pf_index import load_settings, parse_ranges
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 MAX_CHARS = 6000          # a longer chunk is cut into parts at a line break
 RUNIN = re.compile(r"^([A-Z][^:]{1,60}?):")
 
@@ -158,7 +160,8 @@ class Builder:
                     self.pending_cap = text
                     continue
                 if kind == "heading":
-                    if last == (level, bno, printed) and not self.chunks[-1]["lines"]:
+                    wrapped = last == (level, bno, printed) or (last and text.startswith("("))
+                    if wrapped and self.chunks and not self.chunks[-1]["lines"]:
                         self.chunks[-1]["title"] += " " + text       # a heading wrapped onto two lines
                         if level == 1:
                             self.chunks[-1]["section"] = self.chunks[-1]["title"]
