@@ -1,0 +1,8 @@
+{
+ "note": "Copy this file to app_settings.json (same folder) and fill in your server's addresses and access key. app_settings.json is private: never put it in the repository.",
+ "service": {
+  "urls": ["http://<home address>:5000", "http://<remote address>:5000"],
+  "app": "pathfinder",
+  "key": "<the access key>"
+ }
+}

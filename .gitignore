@@ -1,0 +1,38 @@
+# .gitignore for Pathfinder\code (2026-12-14; 2026-12-15: code\server\ and code\app\, app_settings.json)
+# The repository is the code folder ONLY. The data folder (private settings, notes, logs) sits beside it
+# and is never seen by git; the PDFs and the page index live on the server. The lines below catch files
+# that could still appear INSIDE code\.
+
+# Data folders, if one is ever copied or made inside code\ (code\app\ itself IS in the repository)
+data/
+
+# PDFs (the books themselves)
+*.pdf
+*.PDF
+
+# Databases (the page index)
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+
+# Private settings: nothing private may ever enter the repository
+.env
+.env.*
+*.key
+private_settings.json
+app_settings.json
+
+# Python's own compiled files (made automatically when the code runs)
+__pycache__/
+*.pyc
+
+# Python environments, if one is ever made inside code\ (Pathfinder's lives in ..\env)
+env/
+.venv/
+venv/

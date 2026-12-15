@@ -1,0 +1,47 @@
+# Pathfinder PDF - exact pinned versions (2026-12-14), Python 3.14.8.
+# Install into Pathfinder's own environment, never into the system Python:
+#   python -m venv env
+#   env\Scripts\python.exe -m pip install --only-binary=:all: -r code\requirements.txt
+# Licence: PyMuPDF is AGPL-3.0, so this code is used under the AGPL as well.
+#
+# PyMuPDF 2.2 (PDF text, page labels, tables) and what it brings in:
+flatbuffers==26.12.11
+networkx==3.7
+numpy==2.5.5
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.37.0
+psutil==7.2.2
+pymupdf==2.2
+pymupdf4llm==2.2
+pymupdf_layout==2.2
+PyYAML==6.0.4
+tabulate==0.10.0
+#
+# fastembed 0.10.0 (meaning search and reranking, added 2026-12-14) and what it brings in.
+# Its models are downloaded once into the data folder (data\models), never into code\.
+anyio==4.16.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+colorama==0.4.6
+fastembed==0.10.0
+filelock==4.6.0
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.2
+httpcore2==2.18.1
+httpx2==2.18.1
+huggingface_hub==2.7.0
+idna==3.22
+loguru==0.8.0
+mmh3==5.3.2
+pillow==13.0.0
+py_rust_stemmers==0.1.8
+requests==2.34.2
+tokenizers==0.23.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+win32_setctime==1.2.1

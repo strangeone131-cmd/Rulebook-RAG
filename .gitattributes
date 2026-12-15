@@ -1,0 +1,4 @@
+# Line endings: shell scripts run on Linux (LF), the Windows start file keeps CRLF, everything else is text.
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
