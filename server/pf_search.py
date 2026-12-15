@@ -1,8 +1,12 @@
 """Pathfinder PDF - command-line search of the index. No LLM.
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 Changelog
+0.7.0 (2026-12-15) the reranker no longer has the final say: its order is blended with the keyword + meaning
+      order (RERANK_WEIGHT 1.0). Chosen from a comparison of four versions on all 46 test questions (with 13 books
+      loaded): 43 -> 44 (Q08, Q13 won, Q09 lost); the right page first more often. 0.5 and a 40-rule shortlist
+      were worse or no better.
 0.6.0 (2026-12-14) meaning search + reranking (default): the keyword results and the meaning results
       (pf_embed.py) are merged (reciprocal rank fusion), the best RERANK_POOL are reranked by the
       cross-encoder, and only the best few are kept. --keyword: keyword search alone.
@@ -26,8 +30,11 @@ import sys
 
 import pf_common as pc
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 RERANK_POOL = 20     # merged candidates the reranker reads
+RERANK_WEIGHT = 1.0  # the reranker's order is blended with the keyword + meaning order (reciprocal rank fusion,
+                     # reranker counted RERANK_WEIGHT times), so it cannot push down a rule both searches agree on
+                     # (more books = more look-alike rules to prefer). None: the reranker's order alone (before 0.7.0)
 RRF_K = 60           # reciprocal rank fusion constant
 POOL = 30            # candidates ranked by bm25 before titles with a word pair move up
 TITLE_WEIGHT = 5.0   # a word in a chunk's title counts 5x a word in its text
@@ -112,7 +119,18 @@ def search_best(con, question: str, limit: int, book: str | None = None, ctype: 
     meaning = pf_embed.meaning_search(con, question, POOL, allowed)
     merged = rrf([keyword, meaning])[:RERANK_POOL]
     cands = [(c, *con.execute("SELECT title, text FROM chunks WHERE id=?", (c,)).fetchone()) for c in merged]
-    return [chunk(con, c)[:9] for c in pf_embed.rerank(question, cands)[:limit]]
+    order = pf_embed.rerank(question, cands)
+    if RERANK_WEIGHT is not None:
+        order = blend(order, merged, RERANK_WEIGHT)
+    return [chunk(con, c)[:9] for c in order[:limit]]
+
+
+def blend(reranked: list[int], merged: list[int], weight: float, k: int = RRF_K) -> list[int]:
+    """The reranker's order and the keyword + meaning order, fused; the reranker counts `weight` times."""
+    score = {c: weight / (k + r) for r, c in enumerate(reranked, 1)}
+    for r, c in enumerate(merged, 1):
+        score[c] = score.get(c, 0.0) + 1.0 / (k + r)
+    return sorted(score, key=lambda c: -score[c])
 
 
 def chunk(con, cid: int):
